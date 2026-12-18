@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs"; import os from "node:os"; import http from "node:http";
 import { sanitize } from "../src/server/sanitize.ts";
 import { parseSubscriptions, importFeeds, exportOpml } from "../src/server/opml.ts";
-import { openDb, holdLease, listArticles, sidebar } from "../src/server/db.ts";
+import { openDb, holdLease, listArticles, sidebar, unsubscribe } from "../src/server/db.ts";
 import { refreshDue } from "../src/server/feeds.ts";
 
 const tmp = () => fs.mkdtempSync(os.tmpdir() + "/readback-test-");
@@ -32,6 +32,19 @@ test("OPML import keeps folders, skips duplicates, and exports back", () => {
   assert.equal(importFeeds(db, rows).added, 0, "second import adds nothing");
   const again = parseSubscriptions(exportOpml(db));
   assert.deepEqual(again.map(r => [r.url, r.folder, r.title]).sort(), rows.map(r => [r.url, r.folder, r.title]).sort());
+});
+
+test("unsubscribing from a healthy feed removes only its articles, including stars", () => {
+  const db = openDb(tmp());
+  db.exec(`INSERT INTO feeds (id, url, folder) VALUES (1, 'https://a.example', 'Tech'), (2, 'https://b.example', 'Tech');
+    INSERT INTO articles (feed_id, guid, starred) VALUES (1, 'a', 0), (1, 'b', 1), (2, 'c', 1)`);
+  assert.equal(unsubscribe(db, [1]), 1);
+  const { feeds, smart } = sidebar(db);
+  assert.deepEqual(feeds.map(f => f.id), [2]);
+  assert.equal(smart.unread, 1);
+  assert.equal(smart.starred, 1);
+  assert.deepEqual(listArticles(db, "folder:Tech").map(a => a.feed_id), [2]);
+  db.close();
 });
 
 test("only one process holds the refresh lease", () => {

@@ -65,6 +65,7 @@ Re-importing is safe: feeds you already follow are skipped, and folders follow t
 
 - Select text in an article to get **Ask**, **Explain** and **Fact-check**. The question goes to the ChatGPT chat beside the reader.
 - Drag the dividers between the panes to resize them; double-click a divider to reset.
+- Right-click a feed in the sidebar (or focus it and press Shift+F10) and choose **Unsubscribe**. This deletes the feed and all its articles, including starred ones.
 - Keys: `j` / `k` next and previous, `n` next unread, `space` scroll then next unread, `m` read or unread, `s` star, `b` open in browser, `r` refresh.
 - Feeds are checked every 30 minutes while ChatGPT is open. Feeds that keep failing are listed under **Needs attention**, with plain reasons and a way to unsubscribe.
 

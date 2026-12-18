@@ -8,7 +8,7 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;",
 type Head = { id: number; feed_id: number; feed: string; title: string; summary: string; published_at: number; read: number; starred: number };
 type Feed = { id: number; title: string; folder: string | null; site_url: string | null; icon: string | null; last_error: string | null; unread: number; error_count?: number };
 const S = {
-  feeds: [] as Feed[], smart: {} as any, scope: "unread", list: [] as Head[], sel: -1, end: false, loadingMore: false,
+  feeds: [] as Feed[], smart: {} as any, scope: "unread", list: [] as Head[], sel: -1, end: false, loadingMore: "",
   bodies: new Map<number, any>(), open: new Set<string>(), lastRefresh: 0, refreshing: false, view: "read" as "read" | "subs",
   health: null as any[] | null, sources: [] as any[],
 };
@@ -191,6 +191,53 @@ async function openSubs(focus?: string) {
   if (focus === "attn") $("#attn")?.scrollIntoView({ block: "start" });
 }
 
+// Right-clicking a feed should never change which article is open.
+const feedMenu = $("#feed-menu");
+function showFeedMenu(row: HTMLElement, x: number, y: number) {
+  $("#feed-question").textContent = `Unsubscribe from “${row.querySelector(".nm")!.textContent}”?`;
+  $("#feed-remove").dataset.unsub = row.dataset.scope!.slice(5);
+  feedMenu.showPopover();
+  feedMenu.style.left = `${Math.max(8, Math.min(x, innerWidth - feedMenu.offsetWidth - 8))}px`;
+  feedMenu.style.top = `${Math.max(8, Math.min(y, innerHeight - feedMenu.offsetHeight - 8))}px`;
+}
+$("#srcs").addEventListener("contextmenu", e => {
+  const row = (e.target as Element).closest<HTMLElement>('[data-scope^="feed:"]');
+  if (!row) return;
+  e.preventDefault();
+  showFeedMenu(row, e.clientX, e.clientY);
+});
+$("#srcs").addEventListener("keydown", e => {
+  if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+  const row = e.target as HTMLElement;
+  if (!row.dataset.scope?.startsWith("feed:")) return;
+  e.preventDefault();
+  const rect = row.getBoundingClientRect();
+  showFeedMenu(row, rect.left, rect.bottom);
+});
+$("#srcs").addEventListener("scroll", () => feedMenu.hidePopover());
+window.addEventListener("resize", () => feedMenu.hidePopover());
+
+async function unsubscribe(ids: number[]) {
+  let r;
+  try { r = await B.call("reader_unsubscribe", { ids }); }
+  catch { toast("Couldn’t unsubscribe. Please try again."); return; }
+  S.health = r.health; S.feeds = r.feeds; S.smart = r.smart; S.lastRefresh = r.lastRefresh;
+  const removed = new Set(ids);
+  const current = S.list[S.sel];
+  for (const [id, a] of S.bodies) if (removed.has(a.feed_id)) S.bodies.delete(id);
+  S.list = S.list.filter(a => !removed.has(a.feed_id));
+  S.sel = S.list.indexOf(current);
+  const gone = (S.scope.startsWith("feed:") && !feedOf(+S.scope.slice(5))) ||
+    (S.scope.startsWith("folder:") && !S.feeds.some(f => f.folder === S.scope.slice(7)));
+  if (gone) { S.scope = "unread"; S.end = !S.feeds.length; }
+  renderSide(); renderList();
+  if (S.sel < 0) renderArticle();
+  if (!S.end && S.list.length < 60) loadMore();
+  if (S.view === "read" && !S.feeds.length) { $("#app").dataset.side = ""; go("article"); }
+  else if (S.view === "read" && (gone || (current && S.sel < 0))) go("list");
+  toast(r.removed ? `Unsubscribed from ${r.removed} feed${r.removed === 1 ? "" : "s"}` : "Already unsubscribed");
+}
+
 // ---------- images (fetched through the server, cached in memory) ----------
 const imgs = new Map<string, string | null>(); const pendingImg = new Set<string>();
 const imgUrls = (html: string) => [...String(html || "").matchAll(/data-img="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
@@ -250,14 +297,17 @@ async function setScope(scope: string) {
   loadBodies(S.list.slice(0, 10).map(a => a.id)).catch(() => {});
 }
 async function loadMore() {
-  if (S.end || S.loadingMore || !S.list.length) return;
-  S.loadingMore = true; const scope = S.scope;
-  try { const before = S.list[S.list.length - 1].published_at;
+  const scope = S.scope;
+  if (S.end || S.loadingMore === scope) return;
+  S.loadingMore = scope;
+  // Removing a feed can empty the entire loaded page or switch us to All Unread.
+  try { const before = S.list.at(-1)?.published_at;
     const r = await B.call("reader_list", { scope, before }); if (S.scope !== scope) return;
     const seen = new Set(S.list.map(a => a.id)); const add = r.list.filter((a: Head) => !seen.has(a.id));
     S.list.push(...add); S.end = r.list.length < 60 || !add.length;
     const top = $("#list").scrollTop; renderList(); $("#list").scrollTop = top;
-  } finally { S.loadingMore = false; }
+    if (before === undefined && S.view === "read" && S.sel < 0) renderArticle();
+  } finally { if (S.loadingMore === scope) S.loadingMore = ""; }
 }
 // Nothing about what you read goes to ChatGPT until you ask. When you use Ask, Explain or Fact-check,
 // the open article (a visible title chip plus its text, hidden) and your selection go with the question.
@@ -341,8 +391,7 @@ document.addEventListener("click", async e => {
   else if (b.dataset.unsub) {
     const ids = b.dataset.unsub.split(",").map(Number);
     if (ids.length > 1 && b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = `Remove ${ids.length} feeds and their articles`; return; }
-    const r = await B.call("reader_unsubscribe", { ids }); S.health = r.health; S.feeds = r.feeds; S.smart = r.smart;
-    renderSide(); renderSubs(); toast(`Unsubscribed from ${r.removed} feed${r.removed === 1 ? "" : "s"}`);
+    await unsubscribe(ids);
   }
   else if (b.id === "t-side") $("#app").dataset.side = $("#app").dataset.side === "open" ? "" : "open";
   else if (b.id === "t-back") go("list");
@@ -374,6 +423,7 @@ document.addEventListener("change", async e => {
 });
 $("#list").addEventListener("scroll", () => { const l = $("#list"); if (l.scrollTop + l.clientHeight > l.scrollHeight - 400) loadMore(); }, { passive: true });
 document.addEventListener("keydown", e => {
+  if (feedMenu.matches(":popover-open")) return;
   if ((e.target as HTMLElement).closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
   const nextUnread = () => S.list.findIndex((a, i) => i > S.sel && !a.read);
   if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); select(S.sel + 1); }
