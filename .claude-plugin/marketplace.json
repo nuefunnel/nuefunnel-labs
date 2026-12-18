@@ -6,7 +6,7 @@
     {
       "name": "ubahn-tv",
       "source": "./ubahn-tv",
-      "description": "Passenger TV in a side pane while Claude works: Podsumo episode cards and Nuremberg's U-Bahn by default, or any Media RSS feeds",
+      "description": "Passenger TV in a side pane while Claude works: Podsumo episode cards and Nuremberg's U-Bahn by default. Mix in city screens, transit artwork and Media RSS feeds",
       "category": "fun",
       "tags": ["mod", "pane", "video"]
     }

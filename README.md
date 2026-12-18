@@ -24,7 +24,9 @@ In Claude Code:
 /plugin install ubahn-tv@nuefunnel-labs
 ```
 
-It needs `ffmpeg`. Requirements, settings and feeds: **[ubahn-tv/README.md](ubahn-tv/README.md)**.
+**[Browse 44 feeds and enable a mix](ubahn-tv/FEEDS.md)**, including Vienna station excerpts, Munich programme demos, Hannover transport news and New York subway art. In Claude Code, run `/plugin configure ubahn-tv@nuefunnel-labs` and paste the URLs into **Feeds**, separated by spaces.
+
+U-Bahn TV needs `ffmpeg`. See [requirements and settings](ubahn-tv/README.md).
 
 ## Readback
 

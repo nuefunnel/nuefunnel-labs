@@ -1,6 +1,6 @@
 # U-Bahn TV privacy policy
 
-*Last updated: 22 October 2026*
+*Last updated: 18 December 2026*
 
 U-Bahn TV is a Claude Code mod by [NueFunnel](https://www.nuefunnel.com). It plays clips from feeds in a pane while Claude works. This policy explains what it does with your data: in short, nothing leaves your computer except the requests needed to fetch the feeds you play.
 
@@ -14,14 +14,14 @@ To play a feed, U-Bahn TV requests the feed's URL and the clips and pictures it 
 
 ## What is stored on your computer
 
-- Under `~/.cache/ubahn-tv/`: each feed's last list, the clips downloaded from it, and frames decoded from them. The mod deletes them itself as they stop being needed. You can delete the folder at any time.
+- Under `~/.cache/ubahn-tv/` the mod keeps the last feed response, which can include the HTML of a selected gallery, the clips downloaded from it, and frames decoded from them. For INFOSCREEN Austria it fetches two playlists and caches the video excerpts only. The mod deletes files as they stop being needed. You can delete the folder at any time.
 - In Claude Code's plugin store: the clip you last watched, so the next session resumes there.
 
 None of it is sent anywhere.
 
 ## Retention
 
-The cache holds the frames of the clip playing and the next two only, a feed's clips only while the feed lists them and up to 500 MB per feed, and the folder of a feed you no longer play for at most 7 days without use. Uninstalling the mod and deleting `~/.cache/ubahn-tv/` removes everything.
+The cache prepares frames for the current clip and the next two. Frame folders and INFOSCREEN excerpts get a three-minute grace period after use before cleanup. The mod trims clips to 500 MB per feed and removes unused feed folders after seven days of inactivity when it next runs. Uninstalling the mod and deleting `~/.cache/ubahn-tv/` removes everything.
 
 ## Children
 

@@ -56,14 +56,17 @@ Set these in the dialog that `/plugin install` opens, later with `/plugin config
 
 ## Feeds
 
+[Browse the city directory](FEEDS.md) for URLs to paste, sample mixes, and the difference between live excerpts, current passenger news and archived ads. For example, append `https://mcrud.de/programmformate/#mf` for Munich demos or `https://api.fahrgastfernsehen.online/wp-json/uestra/v12/entry/line/de` for Hannover transport cards.
+
 `feeds` takes one or more URLs. Each is read by whichever adapter fits it:
 
 | URL | Read as |
 | :- | :- |
 | `https://regiofokus.de/content/<network>/playlist.json` | A regiofokus.de passenger-TV network, through an adapter built into the mod that turns the public web player's playlist into the same items a Media RSS feed gives, filtered like the web player. Networks: `NBG_MET` (Nürnberg U-Bahn), `AUG_BUS`, `BYU_BUS`, `ANS_BUS`, `ANS_BRC`, `ULM_BUS`, `ULM_TRA` |
+| Other [supported addresses](FEEDS.md) | INFOSCREEN Austria stream excerpts, ÜSTRA cards, Fenster and MZA demos, Poetry in Motion posters, LAMATA news or Singapore LTA snapshots |
 | Anything else | A [Media RSS](https://rssboard.org/media-rss) feed |
 
-Several feeds play mixed into one loop, a clip from each in turn. A feed that can't be read is skipped, and the others keep playing; `/ubahn status` says why. Each feed's last good answer is kept on disk, so a feed that is down still plays the clips it listed last time, in this session and the next.
+Several feeds play mixed into one loop, a clip from each in turn. A feed that can't be read is skipped, and the others keep playing. `/ubahn status` says why. The last good answer is kept on disk except for rolling INFOSCREEN playlists, whose media links expire quickly.
 
 The header and the credit line always name the feed of the clip on screen. The pane's own words are neutral English ("Up next", "From screenfeed.com"), except while every feed is a regiofokus.de network: then it looks like the screens on board, in German with the VAG red bar. A mixed loop never switches language from clip to clip.
 
@@ -84,10 +87,12 @@ For example, Screenfeed's public demo feed `https://kitchen.screenfeed.com/feed/
 
 ## How it works
 
+For INFOSCREEN Austria, the player fetches the selected master playlist and its variant playlist. It samples up to two recent video segments per refresh, with the same cache limits as other clips. It skips saving the short-lived manifest to disk. For the Fenster galleries the city selector after `#` stays local. The mod reads page markup without running scripts.
+
 1. **Feeds:** at session start the mod first reads each feed's last good answer from its `feed.json`, so those clips play at once, then fetches every feed that is due. Nothing waits for a fetch: as each feed arrives it joins the loop around the clip playing and the clips due next start downloading, so a slow or dead feed holds up neither the pane nor the other feeds (`$.http.fetch` gives up on a host that doesn't answer after 30 seconds). A feed is due when it has no copy, when its copy is older than its `ttl` (an hour unless it says), when the day changes, or when the loop wraps, so a session left open overnight still gets fresh clips. A feed is never fetched twice at once. A feed that fails keeps playing its last copy and is tried again after five minutes. Expired clips, and clips that fail to download or decode, are skipped. A clip a fresh answer no longer lists plays to its end, then leaves the loop.
 2. **Cache:** each feed has its own folder, `~/.cache/ubahn-tv/feeds/<feed key>/`. `feed.json` holds the feed's last good answer as it came, with when it was fetched; a failed fetch never replaces it, and it is written aside and renamed into place, so sessions sharing it never read half a file. Clips are downloaded with `curl` into its `clips/` and decoded with `ffmpeg`: for a terminal into PNG frames, 800 px wide, at the playback rate; for the Desktop app into JPEG stills, 640 px wide, at `desktop_fps`, in `stills/<rate>fps-<width>px/`. Each is only made when a surface that draws it is attached. A decode writes to a temporary folder, which is renamed into place only when it finishes. What keeps the cache in bounds:
    - Only the current clip and the next two are kept as frames, about 20 MB each. A frames folder is removed only after three minutes untouched, so concurrent sessions don't delete each other's frames.
-   - Clips a feed no longer lists, or whose end date has passed, are deleted from that feed's folder only.
+   - Clips a feed no longer lists, or whose end date has passed, are deleted from that feed's folder only. INFOSCREEN excerpts get three minutes of grace after last use so a playlist refresh can leave the clip on screen.
    - A feed's clips are kept up to 500 MB. Past that, the clips played longest ago are deleted (never the current clip or the next two), and downloaded again if they come round.
    - The folder of a feed this session doesn't play is deleted once nothing in it has been touched for 7 days. Until then another session, with other feeds set, may still be playing it.
 3. **Playback:** in the terminal, the pane draws a keyed `Image` sized to 16:9. A 12 fps timer swaps the picture with `$.ui.blit`, and the terminal reads each frame file itself, so no pixel data goes through Claude Code. The Desktop app has no `Image` and no blit, so the timer runs at `desktop_fps` and redraws the pane for each new still, which goes into an `Svg` as a base64 data URI, about 20 KB.

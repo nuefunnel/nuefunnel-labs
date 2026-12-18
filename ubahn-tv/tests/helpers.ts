@@ -41,6 +41,7 @@ export function stubSession(
     curlOk = true,
     surfaces = ['terminal'],
     files = new Map<string, string>(),
+    responses = new Map<string, string>(),
     hang = [],
     down = [],
   }: {
@@ -49,6 +50,7 @@ export function stubSession(
     surfaces?: string[]
     // Text files on disk, by path: feed.json files a test starts with, and what the mod writes
     files?: Map<string, string>
+    responses?: Map<string, string>
     // Feeds whose fetch answers only when the test calls release()
     hang?: string[]
     // Feeds that fail, as an unreachable host does
@@ -70,6 +72,8 @@ export function stubSession(
     const ok = (text: string) => ({ value: { status: 200, ok: true, headers: {}, text } })
     const answer = () => {
       if (down.some((url) => String(e.url).startsWith(url))) return { value: { status: 503, ok: false, headers: {}, text: '' } }
+      const response = responses.get(String(e.url))
+      if (response !== undefined) return ok(response)
       if (String(e.url).startsWith(REGIOFOKUS)) return ok(JSON.stringify(list))
       if (String(e.url) === SCREENFEED) return ok(screenfeed)
       return { value: { status: 500, ok: false, headers: {}, text: '' } }

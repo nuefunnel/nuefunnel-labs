@@ -269,6 +269,8 @@ export function createCache(host, { home, fps, stillsFps, tools, log = () => {} 
       const clips = clipsRoot(feed)
       if (await host.exists(clips)) {
         for (const f of await host.list(clips)) {
+          // Rolling playlists drop even the excerpt currently on screen.
+          if (feed.transient && Date.now() - f.mtimeMs < IN_USE_MS) continue
           const id = f.name.split('.')[0]
           if (f.kind === 'file' && !ids.has(id) && !f.name.endsWith('.part')) {
             await run(['rm', '-f', `${clips}/${f.name}`])
@@ -276,6 +278,8 @@ export function createCache(host, { home, fps, stillsFps, tools, log = () => {} 
           }
         }
       }
+      // evict() already retires inactive frames after the same grace period.
+      if (feed.transient) return
       for (const kind of Object.keys(KINDS)) {
         const kindDir = kindRoot(feed, kind)
         if (!(await host.exists(kindDir))) continue

@@ -1,8 +1,8 @@
 {
   "name": "ubahn-tv",
   "displayName": "U-Bahn TV",
-  "version": "2.2.2",
-  "description": "Passenger TV in a side pane while Claude works: Podsumo episode cards and Nuremberg's U-Bahn (regiofokus.de) by default, or any Media RSS feeds",
+  "version": "2.3.0",
+  "description": "Passenger TV in a side pane while Claude works: Podsumo episode cards and Nuremberg's U-Bahn (regiofokus.de) by default. Mix in city screens, transit artwork and Media RSS feeds",
   "author": { "name": "NueFunnel", "url": "https://www.nuefunnel.com" },
   "homepage": "https://github.com/nuefunnel/nuefunnel-labs/tree/main/ubahn-tv",
   "repository": "https://github.com/nuefunnel/nuefunnel-labs",
@@ -12,7 +12,7 @@
     "feeds": {
       "type": "string",
       "title": "Feeds",
-      "description": "Feed URLs to play, mixed into one loop, separated by spaces or commas: regiofokus.de playlist.json addresses or Media RSS feeds. Leave blank for the defaults: Podsumo and the Nuremberg U-Bahn",
+      "description": "Mix Media RSS and supported transit sources from FEEDS.md. Separate URLs with spaces or commas. Leave blank for the defaults: Podsumo and the Nuremberg U-Bahn.",
       "default": "https://podsumo.io/mrss/_IMSyPwN0vwnkpQH-69kKw https://regiofokus.de/content/NBG_MET/playlist.json"
     },
     "auto_open_delay_seconds": {

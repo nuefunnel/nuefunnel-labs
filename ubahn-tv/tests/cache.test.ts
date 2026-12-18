@@ -67,3 +67,13 @@ test("the folder of a feed no longer played goes after a week untouched, never t
   expect(finds).toEqual([`${ROOT}/stale`, `${ROOT}/recent`])
   expect(removed).toEqual([`${ROOT}/stale`])
 })
+
+test('rolling manifests leave recently used segments to finish playing', async () => {
+  const { cache, removed } = fakeHost(clipsOf('station', [
+    ['gone.ts', 1, Date.now() - DAY],
+    ['playing.ts', 1, Date.now()],
+    ['current.ts', 1, Date.now() - DAY],
+  ]))
+  await cache.cleanup({ key: 'station', transient: true }, [{ id: 'current' }])
+  expect(removed).toEqual([`${ROOT}/station/clips/gone.ts`])
+})

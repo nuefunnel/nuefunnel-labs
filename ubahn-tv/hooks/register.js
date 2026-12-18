@@ -193,7 +193,8 @@ async function fetchOne(url) {
     const { feed, items, skipped, text } = await loadFeed(host, url, now)
     feeds.set(url, { feed, items, fetchedAt: now, error: '', fromDisk: false })
     log(`feed url=${url} adapter=${feed.adapter} key=${feed.key} count=${items.length} skipped=${skipped}`)
-    cache.saveFeed(feed, { url, fetchedAt: now, text })
+    // A rolling manifest will have expired by the next session.
+    if (!feed.transient) cache.saveFeed(feed, { url, fetchedAt: now, text })
     cache.cleanup(feed, items)
   } catch (err) {
     feeds.set(url, { feed: prev?.feed ?? null, items: prev?.items ?? [], fetchedAt: now, error: err.message, fromDisk: prev?.fromDisk ?? false })
